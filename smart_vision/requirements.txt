@@ -1,0 +1,40 @@
+# Smart Vision Assistant - Python Dependencies
+
+# Core Computer Vision
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# Deep Learning Frameworks
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Object Detection
+ultralytics>=8.0.0  # YOLOv11
+
+# Depth Estimation
+# Option 1: Use Hugging Face transformers version (recommended)
+transformers>=4.30.0  # Includes Depth Anything v2
+
+# Option 2: Manual installation (if you prefer the original repo)
+# git clone https://github.com/DepthAnything/Depth-Anything-V2.git
+# The repository can be used directly by importing from depth_anything_v2.dpt
+timm>=0.9.0  # Required for Depth Anything v2
+
+# Natural Language Processing
+transformers>=4.30.0
+sentencepiece>=0.1.99  # Required for T5 tokenizer
+accelerate>=0.20.0  # For faster model loading
+
+# OCR
+pytesseract>=0.3.10
+# Note: Tesseract OCR engine must be installed separately:
+# Windows: Download from https://github.com/UB-Mannheim/tesseract/wiki
+# macOS: brew install tesseract
+# Linux: sudo apt-get install tesseract-ocr
+
+# Text-to-Speech
+pyttsx3>=2.90
+
+# Utilities
+pillow>=10.0.0
+
