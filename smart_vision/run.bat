@@ -2,7 +2,7 @@
 REM Quick start script for Smart Vision Assistant on Windows
 
 echo ============================================================
-echo  Smart Vision Assistant - Windows Launcher
+echo  S - Windows Launcher
 echo ============================================================
 echo.
 
@@ -16,7 +16,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo Starting Smart Vision Assistant...
+echo Starting Assistant...
 echo.
 echo Press Ctrl+C or 'q' in the window to quit.
 echo.

@@ -126,8 +126,15 @@ class TextReader:
             text = ' '.join(text.split())
             text = ''.join(c for c in text if ord(c) < 128)
             text = text.replace('?', '').replace('|', '').replace('_', '')
-
-            return text
+            
+            # Only return text if it's meaningful
+            if text and len(text) > 2:
+                # Check if text contains mostly letters and numbers
+                alpha_num_ratio = sum(c.isalnum() for c in text) / len(text) if text else 0
+                if alpha_num_ratio > 0.5:  # At least 50% alphanumeric
+                    return text
+            
+            return ""
             
         except Exception as e:
             # Suppress memory leak warnings

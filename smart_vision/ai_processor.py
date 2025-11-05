@@ -146,13 +146,17 @@ class AIProcessor:
     def _analyze_text_content(self, text):
         """Analyze text content and generate response."""
         try:
+            # Only process if text is meaningful
+            if not text or len(text.strip()) < 3:
+                return None
+                
             # Create a simple prompt for text analysis
-            prompt = f"Summarize this text: {text[:100]}"
+            prompt = f"What does this text say: {text[:50]}"
             
             # Generate response
             response = self._generate_text(prompt)
             
-            if response:
+            if response and len(response) > 5:
                 return f"📝 Text: {response}"
             
         except Exception as e:
@@ -180,7 +184,7 @@ class AIProcessor:
         
         return None
 
-    def _generate_text(self, prompt, max_length=50):
+    def _generate_text(self, prompt, max_length=30):
         """
         Generate text using the FLAN-T5 model.
         
@@ -196,25 +200,31 @@ class AIProcessor:
                 return None
             
             # Tokenize input
-            inputs = self.tokenizer(prompt, return_tensors="pt", max_length=512, truncation=True)
+            inputs = self.tokenizer(prompt, return_tensors="pt", max_length=256, truncation=True)
             
-            # Generate response
+            # Generate response with more conservative settings
             with torch.no_grad():
                 outputs = self.model.generate(
                     inputs.input_ids,
                     max_length=max_length,
-                    num_beams=2,
+                    num_beams=1,  # Use greedy decoding for more consistent results
                     early_stopping=True,
-                    do_sample=False
+                    do_sample=False,
+                    temperature=0.7,
+                    pad_token_id=self.tokenizer.eos_token_id
                 )
             
             # Decode response
             response = self.tokenizer.decode(outputs[0], skip_special_tokens=True)
             
-            # Clean up response
-            response = response.strip()
-            if response and len(response) > 5:  # Only return meaningful responses
-                return response
+            # Clean up response - remove the original prompt
+            response = response.replace(prompt, "").strip()
+            
+            # Only return meaningful responses
+            if response and len(response) > 3 and len(response) < 50:
+                # Filter out common meaningless responses
+                if not any(word in response.lower() for word in ['hammer', 'hammer', '????', '...', 'text', 'object']):
+                    return response
             
         except Exception as e:
             print(f"⚠️ Text generation error: {e}")

@@ -6,19 +6,33 @@ Contains all settings for camera, models, detection intervals,
 """
 
 # Camera Settings - OPTIMIZED FOR MAXIMUM FPS
-# DroidCam Setup: Install DroidCam app on your phone and PC client.
-# Use the IP Webcam URL (typically http://192.168.X.X:4747/video)
-# or set to 0 for default webcam. The app will fallback to webcam (0) if connection fails.
-CAMERA_SOURCE = 0  # Set to IP Webcam URL like "http://192.168.1.100:8080/video" or 0 for webcam
-# For IP Webcam: Change to "http://YOUR_IP:8080/video"
+# IP Camera Setup: Use your phone as a camera
+# Option 1: IP Webcam (Android) - Install "IP Webcam" app
+# Option 2: DroidCam (Android/iPhone) - Install "DroidCam" app
+# Option 3: Default webcam - Set to 0
+
+# IP Camera URLs (uncomment the one you want to use):
+# CAMERA_SOURCE = "http://192.168.1.100:8080/video"  # IP Webcam default
+# CAMERA_SOURCE = "http://192.168.1.100:4747/video"  # DroidCam default
+# CAMERA_SOURCE = "http://10.0.0.100:8080/video"     # Alternative IP
+CAMERA_SOURCE = 0  # Default webcam (change to IP camera URL above)
+
 # For IP Webcam setup:
 # 1. Install "IP Webcam" app on your Android phone
 # 2. Open the app and start the server
 # 3. Note the IP address shown (e.g., 192.168.1.100:8080)
 # 4. Set CAMERA_SOURCE to "http://YOUR_IP:8080/video"
+# 5. Make sure your phone and computer are on the same WiFi network
+
+# For DroidCam setup:
+# 1. Install "DroidCam" app on your phone
+# 2. Install DroidCam client on your computer
+# 3. Connect via WiFi and note the IP address
+# 4. Set CAMERA_SOURCE to "http://YOUR_IP:4747/video"
+
 CAMERA_WIDTH = 640   # Higher resolution for better detection
 CAMERA_HEIGHT = 480  # Higher resolution for better detection
-CAMERA_FPS = 60      # Maximum FPS for smooth video
+CAMERA_FPS = 30      # Optimized FPS for IP cameras
 
 # Text-to-Speech
 ENABLE_SPEECH = False  # Set to False to disable audio output for better performance

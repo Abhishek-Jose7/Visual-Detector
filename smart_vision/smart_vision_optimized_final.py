@@ -32,7 +32,7 @@ TARGET_FPS = 20  # Target FPS for dynamic skipping
 YOLO_INTERVAL = 3  # Run YOLO every 3 frames max
 OCR_INTERVAL = 5   # Run OCR every 5 frames
 ENABLE_OCR = True
-ENABLE_AI = config.ENABLE_AI_PROCESSING
+ENABLE_AI = False  # Temporarily disabled to fix text detection
 
 # Queue sizes
 FRAME_QUEUE_SIZE = 3
@@ -91,15 +91,25 @@ def adjust_frame_skipping():
 
 def has_text_objects(detections):
     """Check if detections contain text-related objects."""
-    text_objects = ['book', 'cell phone', 'laptop', 'keyboard', 'mouse', 'tv', 'clock']
+    text_objects = ['book', 'cell phone', 'laptop', 'keyboard', 'mouse', 'tv', 'clock', 'bottle', 'cup', 'bowl']
     return any(det['class'] in text_objects for det in detections)
 
 # =========================
 # ====== CAPTURE THREAD ===
 # =========================
 def capture_thread(source=CAMERA_URL):
-    """Capture frames with dynamic skipping."""
+    """Capture frames with dynamic skipping and IP camera support."""
     cap = cv2.VideoCapture(source)
+    
+    # Test camera connection first
+    if not cap.isOpened():
+        safe_print(f"❌ Failed to open camera: {source}")
+        safe_print("💡 IP Camera Setup Help:")
+        safe_print("   1. For IP Webcam: Install 'IP Webcam' app on Android")
+        safe_print("   2. Start server and note IP (e.g., 192.168.1.100:8080)")
+        safe_print("   3. Set CAMERA_SOURCE in config.py to 'http://YOUR_IP:8080/video'")
+        safe_print("   4. Make sure phone and computer are on same WiFi")
+        return
     
     # Optimize camera settings
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
@@ -107,7 +117,15 @@ def capture_thread(source=CAMERA_URL):
     cap.set(cv2.CAP_PROP_FPS, 30)
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
     
+    # Test frame capture
+    ret, test_frame = cap.read()
+    if not ret:
+        safe_print(f"❌ Camera connected but cannot read frames: {source}")
+        safe_print("💡 Check if IP camera is streaming properly")
+        return
+    
     safe_print(f"📹 Capture started: {CAMERA_WIDTH}x{CAMERA_HEIGHT}")
+    safe_print(f"📱 Camera source: {source}")
     
     frame_count = 0
     skip_counter = 0
@@ -209,29 +227,37 @@ def ocr_thread():
             ai_results = []
             
             for detection in detections:
+                # Only process objects that are likely to have readable text
                 if detection['class'] in ['book', 'cell phone', 'laptop', 'keyboard', 'mouse', 'tv', 'clock']:
                     x1, y1, x2, y2 = detection['bbox']
                     
-                    # Crop the text region
-                    crop = frame[y1:y2, x1:x2]
-                    if crop.size > 0:
-                        try:
-                            # Use PSM 6 for structured text
-                            text = text_reader.extract_text_psm6(crop)
-                            if text.strip():
-                                text_results[detection['class']] = text
+                    # Ensure bounding box is valid and large enough
+                    if x2 - x1 > 20 and y2 - y1 > 20:  # Minimum size for text detection
+                        # Crop the text region
+                        crop = frame[y1:y2, x1:x2]
+                        if crop.size > 0:
+                            try:
+                                # Use PSM 6 for structured text
+                                text = text_reader.extract_text_psm6(crop)
                                 
-                                # Run AI analysis if enabled
-                                if ai_processor and ENABLE_AI:
-                                    try:
-                                        ai_result = ai_processor.process(None, {'text': text})
-                                        if ai_result:
-                                            ai_results.extend(ai_result)
-                                    except:
-                                        pass
-                                        
-                        except Exception as e:
-                            safe_print(f"⚠️ OCR error: {e}")
+                                # Only accept meaningful text (not single characters or symbols)
+                                if text.strip() and len(text.strip()) > 2:
+                                    # Additional validation - check if text is mostly readable
+                                    clean_text = ''.join(c for c in text if c.isalnum() or c.isspace())
+                                    if len(clean_text) > 2 and len(clean_text) / len(text) > 0.6:
+                                        text_results[detection['class']] = text
+                                    
+                                    # Run AI analysis if enabled
+                                    if ai_processor and ENABLE_AI:
+                                        try:
+                                            ai_result = ai_processor.process(None, {'text': text})
+                                            if ai_result:
+                                                ai_results.extend(ai_result)
+                                        except:
+                                            pass
+                                            
+                            except Exception as e:
+                                safe_print(f"⚠️ OCR error: {e}")
             
             # Update global results
             global last_text_results, last_ai_results
@@ -382,6 +408,12 @@ def main():
     safe_print("🚀 Optimized Smart Vision Assistant")
     safe_print("=" * 50)
     safe_print(f"📹 Camera: {CAMERA_URL}")
+    if isinstance(CAMERA_URL, str) and 'http' in str(CAMERA_URL):
+        safe_print("📱 IP Camera Mode: Using phone as camera")
+        safe_print("💡 To change camera, run: python setup_ip_camera.py")
+    else:
+        safe_print("💻 Webcam Mode: Using default webcam")
+        safe_print("💡 To use phone camera, run: python setup_ip_camera.py")
     safe_print(f"📐 Resolution: {CAMERA_WIDTH}x{CAMERA_HEIGHT}")
     safe_print(f"🎯 Target FPS: {TARGET_FPS}")
     safe_print(f"🔍 YOLO: Every {YOLO_INTERVAL} frames")
